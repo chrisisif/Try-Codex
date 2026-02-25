@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unicorn Forge</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <p class="badge">Billion-Dollar App MVP</p>
+    <h1>Unicorn Forge</h1>
+    <p class="subhead">Turn rough startup ideas into a sharp GTM plan, pricing strategy, and investor-ready narrative in under 5 minutes.</p>
+    <div class="hero-actions">
+      <button id="demoBtn" class="secondary">Load Demo Idea</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>1) Describe your idea</h2>
+      <textarea id="ideaInput" rows="6" placeholder="Example: AI assistant for independent fitness coaches that automates workouts, meals, and retention messaging."></textarea>
+      <div class="actions">
+        <button id="generatePlanBtn">Generate Billion-Dollar Blueprint</button>
+      </div>
+    </section>
+
+    <section class="card" id="outputCard">
+      <h2>2) Strategic blueprint</h2>
+      <div id="outputState" class="muted">Your strategy appears here.</div>
+      <div id="blueprint" class="hidden">
+        <h3>Positioning</h3>
+        <p id="positioning"></p>
+
+        <h3>Monetization</h3>
+        <ul id="monetization"></ul>
+
+        <h3>Go-to-market</h3>
+        <ul id="gtm"></ul>
+
+        <h3>Moat plan</h3>
+        <ul id="moat"></ul>
+
+        <h3>Execution roadmap (first 90 days)</h3>
+        <ul id="roadmap"></ul>
+
+        <h3>Investor snapshot</h3>
+        <p id="snapshot"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3) Revenue simulator</h2>
+      <div class="form-row">
+        <label for="customers">Customers</label>
+        <input id="customers" type="number" min="0" value="15000" />
+      </div>
+      <div class="form-row">
+        <label for="arpu">Monthly ARPU ($)</label>
+        <input id="arpu" type="number" min="0" value="49" />
+      </div>
+      <div class="form-row">
+        <label for="growth">Monthly growth (%)</label>
+        <input id="growth" type="number" min="0" value="8" />
+      </div>
+      <button id="simulateBtn">Simulate 24 Months</button>
+      <p class="result" id="simResult">No simulation yet.</p>
+
+      <div class="meter-wrap">
+        <p class="muted">Unicorn-readiness score</p>
+        <div class="meter"><div class="meter-fill" id="scoreFill"></div></div>
+        <p id="scoreLabel" class="result">Score not calculated yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Built for founders who ship first and iterate relentlessly.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
