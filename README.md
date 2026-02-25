@@ -5,7 +5,8 @@ A fast, single-page concept app that helps founders sharpen startup ideas into:
 - positioning statement,
 - monetization strategy,
 - go-to-market sequence,
-- and a quick 24-month ARR simulation.
+- moat + 90-day execution roadmap,
+- and a quick 24-month ARR simulation with a unicorn-readiness score.
 
 ## Run locally
 
@@ -18,3 +19,7 @@ python3 -m http.server 4173
 ```
 
 Then visit `http://localhost:4173`.
+
+## Quick preview
+
+Click **Load Demo Idea** to auto-fill a realistic startup concept and instantly generate a strategy + forecast.
