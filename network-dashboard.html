@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Network Architecture Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --bg-2: #0f1730;
+    --panel: rgba(255, 255, 255, 0.04);
+    --panel-border: rgba(255, 255, 255, 0.10);
+    --txt: #e8edf7;
+    --txt-dim: #9aa7c7;
+
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --blue-line: rgba(59, 130, 246, 0.55);
+
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.13);
+    --green-line: rgba(34, 197, 94, 0.55);
+
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+
+    --orange: #f59e0b;
+    --orange-soft: rgba(245, 158, 11, 0.16);
+
+    --purple: #a855f7;
+    --purple-soft: rgba(168, 85, 247, 0.14);
+
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    color: var(--txt);
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(59, 130, 246, 0.18), transparent 60%),
+      radial-gradient(1000px 600px at 90% 110%, rgba(34, 197, 94, 0.16), transparent 60%),
+      linear-gradient(160deg, var(--bg), var(--bg-2));
+    min-height: 100vh;
+    padding: 28px;
+  }
+
+  /* ---------- Header ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .logo {
+    width: 46px; height: 46px; border-radius: 13px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+    font-size: 22px;
+  }
+  .brand h1 { font-size: 20px; margin: 0; letter-spacing: 0.3px; }
+  .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--txt-dim); }
+
+  .kpis { display: flex; gap: 12px; flex-wrap: wrap; }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    min-width: 110px;
+    backdrop-filter: blur(8px);
+  }
+  .kpi .v { font-size: 18px; font-weight: 700; }
+  .kpi .l { font-size: 11px; color: var(--txt-dim); text-transform: uppercase; letter-spacing: 0.6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .dot.warn { background: var(--orange); box-shadow: 0 0 10px var(--orange); }
+
+  /* ---------- Stage / SVG overlay ---------- */
+  .stage { position: relative; }
+  #wires {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 5;
+    overflow: visible;
+  }
+  .flow {
+    fill: none;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-dasharray: 9 11;
+    filter: drop-shadow(0 0 6px currentColor);
+    animation: dash 1.1s linear infinite;
+  }
+  @keyframes dash { to { stroke-dashoffset: -40; } }
+  .wire-label {
+    fill: var(--txt);
+    font-size: 11px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: rgba(7, 11, 24, 0.85);
+    stroke-width: 4px;
+  }
+  .wire-label-bg { fill: rgba(7, 11, 24, 0.6); }
+
+  /* ---------- Zone containers ---------- */
+  .zone {
+    border-radius: var(--radius);
+    padding: 18px;
+    position: relative;
+    backdrop-filter: blur(10px);
+  }
+  .zone-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .zone-title .badge {
+    font-size: 10px; padding: 3px 9px; border-radius: 999px;
+    font-weight: 700; letter-spacing: 0.4px;
+  }
+
+  /* External (blue) */
+  .external {
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    background: linear-gradient(180deg, var(--blue-soft), rgba(59, 130, 246, 0.03));
+    box-shadow: var(--shadow);
+  }
+  .external > .zone-title { color: #bcd4ff; }
+  .external > .zone-title .badge { background: var(--blue); color: #04122e; }
+
+  /* Internal (green) */
+  .internal {
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    background: linear-gradient(180deg, var(--green-soft), rgba(34, 197, 94, 0.03));
+    box-shadow: var(--shadow);
+  }
+  .internal > .zone-title { color: #b6f3cd; }
+  .internal > .zone-title .badge { background: var(--green); color: #03220f; }
+
+  /* Side / management (purple) */
+  .mgmt {
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    background: linear-gradient(180deg, var(--purple-soft), rgba(168, 85, 247, 0.03));
+    box-shadow: var(--shadow);
+  }
+  .mgmt > .zone-title { color: #e3c9ff; }
+  .mgmt > .zone-title .badge { background: var(--purple); color: #1a0830; }
+
+  /* ---------- Top layout: 3 zones + side panel ---------- */
+  .top-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 0.8fr;
+    gap: 18px;
+  }
+  .subzone {
+    border-radius: 13px;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.025);
+    padding: 14px;
+  }
+  .subzone .sz-head {
+    font-size: 12px; font-weight: 700; color: var(--txt-dim);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .sz-head .tag {
+    font-size: 9.5px; padding: 2px 7px; border-radius: 6px;
+    background: rgba(255,255,255,0.08); color: var(--txt-dim);
+  }
+
+  /* ---------- System cards ---------- */
+  .card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    border: 1px solid var(--panel-border);
+    border-radius: 13px;
+    padding: 13px 14px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 12px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    z-index: 6;
+  }
+  .card:last-child { margin-bottom: 0; }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5);
+  }
+  .card .ic {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: grid; place-items: center; font-size: 19px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .card .meta { min-width: 0; }
+  .card .name { font-size: 14px; font-weight: 700; }
+  .card .sub { font-size: 11px; color: var(--txt-dim); margin-top: 2px; }
+  .card .status {
+    margin-left: auto; font-size: 10px; color: var(--txt-dim);
+    display: flex; align-items: center; white-space: nowrap;
+  }
+
+  .card.accent-blue .ic { background: var(--blue-soft); color: #bcd4ff; }
+  .card.accent-green .ic { background: var(--green-soft); color: #b6f3cd; }
+  .card.accent-purple .ic { background: var(--purple-soft); color: #e3c9ff; }
+
+  /* Central archive highlight (orange) */
+  .card.archive {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.05));
+    border: 1.5px solid rgba(245, 158, 11, 0.7);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 14px 34px rgba(245, 158, 11, 0.25);
+  }
+  .card.archive .ic { background: var(--orange); color: #2a1700; }
+  .card.archive .name { color: #ffd98a; }
+  .card.archive::after {
+    content: "CORE ARCHIVE";
+    position: absolute; top: -9px; right: 12px;
+    font-size: 9px; font-weight: 800; letter-spacing: 0.6px;
+    background: var(--orange); color: #2a1700;
+    padding: 2px 8px; border-radius: 999px;
+  }
+
+  /* ---------- Firewall barrier ---------- */
+  .firewall {
+    position: relative;
+    margin: 22px 0;
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    color: #ffd5d5;
+    font-weight: 800; letter-spacing: 2px; text-transform: uppercase; font-size: 13px;
+    background:
+      repeating-linear-gradient(45deg, rgba(239, 68, 68, 0.16) 0 14px, rgba(239, 68, 68, 0.05) 14px 28px);
+    border: 1.5px solid rgba(239, 68, 68, 0.6);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.25), inset 0 0 24px rgba(239, 68, 68, 0.12);
+    z-index: 7;
+  }
+  .firewall::before, .firewall::after {
+    content: ""; flex: 1; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+  }
+  .firewall .fw-ic { font-size: 18px; animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+  /* ---------- Internal grid ---------- */
+  .internal-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .internal-grid .card { margin-bottom: 0; height: 100%; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1100px) {
+    .top-grid { grid-template-columns: 1fr 1fr; }
+    .internal-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 680px) {
+    body { padding: 16px; }
+    .top-grid, .internal-grid { grid-template-columns: 1fr; }
+    #wires { display: none; }
+  }
+
+  .footer-note {
+    margin-top: 22px; text-align: center;
+    font-size: 11.5px; color: var(--txt-dim);
+  }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .legend i { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🛰️</div>
+      <div>
+        <h1>Network Architecture Dashboard</h1>
+        <p>Live topology · zones · data-flow monitoring</p>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v"><span class="dot ok"></span>Operational</div><div class="l">System Status</div></div>
+      <div class="kpi"><div class="v">9</div><div class="l">Active Nodes</div></div>
+      <div class="kpi"><div class="v">2</div><div class="l">Segregated Networks</div></div>
+      <div class="kpi"><div class="v"><span class="dot warn"></span>1 Barrier</div><div class="l">Firewall</div></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <!-- SVG wires overlay (drawn by JS) -->
+    <svg id="wires"></svg>
+
+    <!-- ===== TOP: Placeholder 1 (External) + Side panel: Placeholder 18 ===== -->
+    <section class="zone external">
+      <div class="zone-title"><span class="badge">EXTERNAL</span> Placeholder 1</div>
+
+      <div class="top-grid">
+        <!-- Left zone: Placeholder 4 -->
+        <div class="subzone">
+          <div class="sz-head">Placeholder 4 <span class="tag">ZONE A</span></div>
+          <div class="card accent-blue" id="p7">
+            <div class="ic">🌐</div>
+            <div class="meta"><div class="name">Placeholder 7</div><div class="sub">edge endpoint</div></div>
+            <div class="status"><span class="dot ok"></span>online</div>
+          </div>
+          <div class="card accent-blue" id="p8">
+            <div class="ic">📡</div>
+            <div class="meta"><div class="name">Placeholder 8</div><div class="sub">edge endpoint</div></div>
+            <div class="status"><span class="dot ok"></span>online</div>
+          </div>
+        </div>
+
+        <!-- Center zone: Placeholder 5 -->
+        <div class="subzone">
+          <div class="sz-head">Placeholder 5 <span class="tag">ZONE B</span></div>
+          <div class="card accent-blue" id="p11">
+            <div class="ic">🔐</div>
+            <div class="meta"><div class="name">Placeholder 11</div><div class="sub">auth service</div></div>
+            <div class="status"><span class="dot ok"></span>online</div>
+          </div>
+          <div class="card accent-blue" id="p10">
+            <div class="ic">🛠️</div>
+            <div class="meta"><div class="name">Placeholder 10</div><div class="sub">gateway service</div></div>
+            <div class="status"><span class="dot ok"></span>online</div>
+          </div>
+        </div>
+
+        <!-- Right zone: Placeholder 6 -->
+        <div class="subzone">
+          <div class="sz-head">Placeholder 6 <span class="tag">ZONE C</span></div>
+          <div class="card accent-blue" id="p12">
+            <div class="ic">🧭</div>
+            <div class="meta"><div class="name">Placeholder 12</div><div class="sub">proxy node</div></div>
+            <div class="status"><span class="dot ok"></span>online</div>
+          </div>
+        </div>
+
+        <!-- Side section: Placeholder 18 (mgmt) -->
+        <div class="zone mgmt" style="padding:14px;">
+          <div class="zone-title"><span class="badge">SIDE</span> Placeholder 18</div>
+          <div class="card accent-purple" id="p11b">
+            <div class="ic">🔑</div>
+            <div class="meta"><div class="name">Placeholder 11</div><div class="sub">replicated auth</div></div>
+            <div class="status"><span class="dot ok"></span>sync</div>
+          </div>
+          <div class="card accent-purple" id="p19">
+            <div class="ic">📈</div>
+            <div class="meta"><div class="name">Placeholder 19</div><div class="sub">monitoring node</div></div>
+            <div class="status"><span class="dot ok"></span>online</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MIDDLE: Placeholder 3 (Firewall) ===== -->
+    <div class="firewall" id="firewall">
+      <span class="fw-ic">🛡️</span> Placeholder 3 <span class="fw-ic">🛡️</span>
+    </div>
+
+    <!-- ===== BOTTOM: Placeholder 2 (Internal) ===== -->
+    <section class="zone internal">
+      <div class="zone-title"><span class="badge">INTERNAL</span> Placeholder 2</div>
+
+      <div class="internal-grid">
+        <!-- Central archive: Placeholder 14 (orange highlight) -->
+        <div class="card archive" id="p14">
+          <div class="ic">🗄️</div>
+          <div class="meta"><div class="name">Placeholder 14</div><div class="sub">central archive</div></div>
+          <div class="status"><span class="dot ok"></span>healthy</div>
+        </div>
+
+        <div class="card accent-green" id="p15">
+          <div class="ic">💾</div>
+          <div class="meta"><div class="name">Placeholder 15</div><div class="sub">database cluster</div></div>
+          <div class="status"><span class="dot ok"></span>online</div>
+        </div>
+
+        <div class="card accent-green" id="p16">
+          <div class="ic">🖥️</div>
+          <div class="meta"><div class="name">Placeholder 16</div><div class="sub">application server</div></div>
+          <div class="status"><span class="dot ok"></span>online</div>
+        </div>
+
+        <div class="card accent-green" id="p17">
+          <div class="ic">📦</div>
+          <div class="meta"><div class="name">Placeholder 17</div><div class="sub">backup vault</div></div>
+          <div class="status"><span class="dot ok"></span>online</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Legend -->
+  <div class="footer-note">
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i> Placeholder 1 (External)</span>
+      <span><i style="background:var(--red)"></i> Placeholder 3 (Firewall)</span>
+      <span><i style="background:var(--green)"></i> Placeholder 2 (Internal)</span>
+      <span><i style="background:var(--orange)"></i> Placeholder 14 (Core Archive)</span>
+      <span><i style="background:var(--purple)"></i> Placeholder 18 (Side)</span>
+    </div>
+    <p>Animated lines indicate live data flow across the firewall barrier.</p>
+  </div>
+
+<script>
+  // Connection definitions: [fromId, toId, label, color, curve]
+  const CONNECTIONS = [
+    ["p7",  "p10", "Placeholder 20", "var(--blue-line)",  -40],
+    ["p12", "p11", "Placeholder 13", "var(--blue-line)",   40],
+    ["p10", "p14", "Placeholder 21", "var(--green-line)", -55],
+    ["p14", "p10", "Placeholder 22", "var(--orange)",      55],
+    ["p14", "p15", "", "var(--green-line)", 0],
+    ["p14", "p16", "", "var(--green-line)", 0],
+    ["p14", "p17", "", "var(--green-line)", 0],
+  ];
+
+  const svg = document.getElementById("wires");
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  function centerOf(el, host) {
+    const r = el.getBoundingClientRect();
+    const h = host.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - h.left, y: r.top + r.height / 2 - h.top };
+  }
+
+  function draw() {
+    const host = svg.parentElement;
+    svg.innerHTML = "";
+    svg.setAttribute("viewBox", `0 0 ${host.clientWidth} ${host.clientHeight}`);
+
+    CONNECTIONS.forEach(([fromId, toId, label, color, curve], i) => {
+      const a = document.getElementById(fromId);
+      const b = document.getElementById(toId);
+      if (!a || !b) return;
+
+      const p1 = centerOf(a, host);
+      const p2 = centerOf(b, host);
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      // control point offset for a gentle curve
+      const cx = mx + (curve || 0);
+      const cy = my;
+
+      const path = document.createElementNS(SVGNS, "path");
+      path.setAttribute("d", `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`);
+      path.setAttribute("class", "flow");
+      path.style.color = color;
+      path.style.stroke = color;
+      path.style.animationDelay = (i * 0.18) + "s";
+      svg.appendChild(path);
+
+      if (label) {
+        const txt = document.createElementNS(SVGNS, "text");
+        txt.setAttribute("x", cx);
+        txt.setAttribute("y", cy - 6);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("class", "wire-label");
+        txt.textContent = label;
+        svg.appendChild(txt);
+      }
+    });
+  }
+
+  window.addEventListener("load", draw);
+  window.addEventListener("resize", draw);
+  // redraw after fonts/layout settle
+  setTimeout(draw, 200);
+</script>
+</body>
+</html>
